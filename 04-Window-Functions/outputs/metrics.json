@@ -1,0 +1,8 @@
+{
+    "queries_total_ms":  958.68,
+    "schema_load_ms":  18979.69,
+    "errors":  0,
+    "module":  "04-Window-Functions",
+    "database":  "mastering_sql_04",
+    "engine":  "PostgreSQL 19.0"
+}

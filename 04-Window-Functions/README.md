@@ -114,11 +114,21 @@ erDiagram
 
 ## 6. Experimental Results & Query Output Highlights
 
-> **Status:** Not yet executed. Load `data/raw/*.csv` via `schema.sql` and run `queries.sql` to populate exact streaks, cumulative totals, and timings from `outputs/metrics.json` and `outputs/results.md`.
+Executed on **PostgreSQL 19.0** (`mastering_sql_04`) — schema load & `\copy` of **12 F1 tables (589,081 lap times)** completed in **18,979.69 ms**, all 10 analytical queries completed in **958.68 ms** with **0 errors**. Full output logs live in [outputs/results.md](outputs/results.md) and [outputs/metrics.json](outputs/metrics.json).
+
+### Key Summary Metrics
+
+- **Dataset span (Q1.1):** `1950–2024` · `1,125` races · `861` drivers · `212` constructors · `26,759` results · `589,081` lap times
+- **Longest consecutive win streaks (Q6.1):** **Max Verstappen (`10`, May–Sep 2023)**, **Sebastian Vettel (`9`, Aug–Nov 2013)**, **Max Verstappen (`9`, Sep 2023–Mar 2024)**, followed by Ascari/Schumacher/Rosberg (`7` each)
+- **2021 Constructor title battle (Q3.1):** Mercedes finished Round 22 at `604.5` cumulative race points vs. Red Bull `578.5` and Ferrari `322.5` (deadlocked `472.5–472.5` after Round 18 Mexico City GP!)
+- **2023 British GP gap-to-winner (Q5.1):** Verstappen won (`5,116,938 ms`); Norris `+3.798 s`, Hamilton `+6.783 s`, last classified driver Nyck de Vries `+33.128 s`
+- **Audit checks (Q7.1):** `1,638` pit-lane/missing-grid starts · `10,953` DNF/unclassified rows · `3` historical races with multiple `position = 1` entries (shared drives in the 1950s)
 
 ### Why Did X Happen?
 
-*Placeholder — after execution, explain why `LAST_VALUE` requires explicit frame bounds, and how `global_race_seq - ROW_NUMBER()` detects consecutive win islands.*
+- **Sub-second analytics over 589K lap rows (`958.68 ms` total):** Filtering `WHERE ra.year = 2023` before `AVG() OVER` / `LAG() OVER` kept sort inputs small enough to execute entirely in memory.
+- **2021 Round 18 deadlock:** Using `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` produced exact cumulative race-by-race sums without grouping across tied points.
+- **3 races with multiple winners:** In early-1950s F1 rules, drivers could share a car mid-race and both receive classified `position = 1` entries.
 
 ## 7. Optimization Tips, Pitfalls & Production Notes
 
