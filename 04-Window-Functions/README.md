@@ -156,6 +156,17 @@ Executed on **PostgreSQL 19.0** (`mastering_sql_04`) — schema load & `\copy` o
     SELECT year, driver_name FROM r WHERE rn = 1;
     ```
 
+- **Q: How do you find the Nth highest salary (or value) with ties handled cleanly?**
+  - *A:* Use `DENSE_RANK() OVER (ORDER BY salary DESC)` and filter `WHERE rnk = N` (with `DISTINCT` if multiple rows tie).
+- **Q: What is the difference between `ROWS` and `RANGE` in a window frame?**
+  - *A:* `ROWS` counts exact physical row offsets; `RANGE` (PostgreSQL default with `ORDER BY`) groups peer rows sharing the same sort value together.
+- **Q: How do `LAG()` and `LEAD()` simplify time-series queries?**
+  - *A:* They pull previous/next row values inside a partition in a single sort pass, avoiding expensive self-joins for period-over-period deltas.
+
+    ```sql
+    SELECT round, points - LAG(points, 1, 0) OVER (ORDER BY round) AS delta FROM hamilton_2020;
+    ```
+
 ## 9. Key Terms & Concepts
 
 <table>

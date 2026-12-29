@@ -142,10 +142,16 @@ Executed on **PostgreSQL 19.0** (`mastering_sql_06`) — progressive schema crea
 
 ### General Topic Interview Questions
 
+- **Q: Explain 1NF, 2NF, and 3NF in one sentence each.**
+  - *A:* 1NF = atomic values only (no repeating groups); 2NF = no partial dependency on part of a composite PK; 3NF = no transitive dependency between non-key columns.
 - **Q: What is the difference between OLTP and OLAP database design?**
   - *A:* OLTP (normalized 3NF) optimizes fast, anomaly-free concurrent writes; OLAP (denormalized Star/Snowflake Schema) optimizes read-heavy analytical aggregations with fewer joins.
+- **Q: How does PostgreSQL guarantee each ACID property?**
+  - *A:* Atomicity via transaction status/rollback; Consistency via constraints (`PK`, `FK`, `CHECK`, `UNIQUE`); Isolation via MVCC & isolation levels; Durability via WAL (Write-Ahead Logging).
 - **Q: How does PostgreSQL MVCC handle concurrent reads and writes?**
-  - *A:* Updates/deletes create new row versions rather than overwriting in place, so readers never block writers and writers never block readers.
+  - *A:* Updates/deletes create new row versions (`xmin`/`xmax`) rather than overwriting in place, so readers never block writers and writers never block readers; `VACUUM` later reclaims dead tuples.
+- **Q: When should you choose a surrogate key over a natural key?**
+  - *A:* Prefer surrogate keys (`GENERATED ALWAYS AS IDENTITY` / `SERIAL`) when natural keys are wide, composite, nullable, or prone to business changes (e.g., emails or names).
 
 ## 9. Key Terms & Concepts
 

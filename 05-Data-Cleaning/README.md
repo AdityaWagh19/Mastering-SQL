@@ -153,8 +153,20 @@ Executed on **PostgreSQL 19.0** (`mastering_sql_05`) — staging `\copy` of **18
     ```sql
     SELECT COALESCE(NULLIF(TRIM(raw_col), ''), 'Unknown') AS clean_col FROM staging;
     ```
+
 - **Q: Explain SQL three-valued logic.**
   - *A:* Expressions evaluate to `TRUE`, `FALSE`, or `UNKNOWN`. Any standard comparison with `NULL` (`= NULL`, `<> NULL`) produces `UNKNOWN`, which `WHERE` filters out.
+- **Q: Why should you avoid `COALESCE(val, 0)` blindly on metrics?**
+  - *A:* Imputing unknown measurements as `0` drags down `AVG()` and skews distributions; keep missing values as `NULL` unless zero is semantically accurate.
+- **Q: How do you safely bucket timestamps by month in PostgreSQL?**
+  - *A:* Use `DATE_TRUNC('month', ts)` instead of formatting to text (`TO_CHAR`), preserving native chronological sorting and range filtering.
+
+    ```sql
+    SELECT DATE_TRUNC('month', joined_date) AS month, COUNT(*) FROM players_clean GROUP BY 1 ORDER BY 1;
+    ```
+
+- **Q: How do you deduplicate rows cleanly while keeping the "best" record?**
+  - *A:* Partition by the natural key using `ROW_NUMBER()` ordered by recency or completeness, and retain `WHERE rn = 1`.
 
 ## 9. Key Terms & Concepts
 

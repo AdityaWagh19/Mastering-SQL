@@ -159,12 +159,24 @@ Executed on **PostgreSQL 19.0** (`mastering_sql_02`) — schema load & `\copy` o
 
 - **Q: What is the difference between `Nested Loop`, `Hash Join`, and `Merge Join` in PostgreSQL?**
   - *A:* Nested Loop iterates row-by-row (good for small outer + indexed inner); Hash Join hashes the smaller table for `O(n + m)` unsorted equijoins; Merge Join walks pre-sorted inputs in parallel.
-- **Q: How do you find rows in table A with no matching row in table B?**
+- **Q: How do you find rows in table A with no matching row in table B (anti-join)?**
   - *A:* Use a `LEFT JOIN` anti-join (`WHERE b.id IS NULL`) or `NOT EXISTS`:
 
     ```sql
     SELECT a.order_id FROM orders a LEFT JOIN order_payments b ON b.order_id = a.order_id WHERE b.order_id IS NULL;
     ```
+
+- **Q: Why does putting a right-table filter in `WHERE` break a `LEFT JOIN`?**
+  - *A:* Unmatched rows have `NULL` in right-table columns, so `WHERE right.status = 'paid'` filters them out and silently turns the `LEFT JOIN` into an `INNER JOIN`. Move it into the `ON` clause.
+- **Q: What is a self-join and how do you avoid mirror duplicates?**
+  - *A:* Joining a table to itself with two aliases (e.g., employees & managers, or co-purchased items). Guard unordered pairs with `a.id < b.id`.
+
+    ```sql
+    SELECT a.product_id, b.product_id FROM order_items a JOIN order_items b ON a.order_id = b.order_id AND a.product_id < b.product_id;
+    ```
+
+- **Q: What causes join fan-out and how do you prevent it?**
+  - *A:* Joining two independent `1:N` child tables directly multiplies rows (`m × n` per parent). Pre-aggregate each child table in a CTE or subquery before joining.
 
 ## 9. Key Terms & Concepts
 

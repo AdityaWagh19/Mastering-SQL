@@ -139,8 +139,15 @@ Executed on **PostgreSQL 19.0** (`mastering_sql_07`) over **5,819,079 flight row
     ```sql
     EXPLAIN (ANALYZE, BUFFERS) SELECT COUNT(*) FROM flights WHERE cancelled = 1;
     ```
+
+- **Q: Compare B-Tree, GIN, and BRIN indexes in PostgreSQL.**
+  - *A:* B-Tree = default for equality/ranges/sorting; `GIN` = multi-value columns (`JSONB`, arrays, full-text search, `pg_trgm`); `BRIN` = ultra-compact min/max block ranges for physically ordered append-only data.
 - **Q: What is the leftmost prefix rule for composite indexes?**
   - *A:* A B-Tree index on `(a, b, c)` accelerates lookups filtering on `(a)`, `(a, b)`, or `(a, b, c)`, but cannot efficiently seek directly on `(b)` or `(c)` alone.
+- **Q: What does "sargable" mean?**
+  - *A:* *Search Argument-able*: keeping indexed columns bare on the left of predicates (`WHERE dt >= '2015-07-01'`) instead of wrapping them in functions (`WHERE EXTRACT(MONTH FROM dt) = 7`), so the planner can use an index.
+- **Q: Why might PostgreSQL ignore an existing index and choose a `Seq Scan`?**
+  - *A:* Low selectivity (fetching >15–30% of rows), tiny table size, stale statistics (needs `ANALYZE`), or a non-sargable predicate.
 
 ## 9. Key Terms & Concepts
 

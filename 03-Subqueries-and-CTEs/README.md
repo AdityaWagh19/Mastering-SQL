@@ -164,8 +164,15 @@ Planning Time: 0.275 ms | Execution Time: 59.948 ms
     ```sql
     SELECT a.airline_id FROM airlines a WHERE NOT EXISTS (SELECT 1 FROM routes r WHERE r.airline_id = a.airline_id);
     ```
+
 - **Q: What are the two required parts of a recursive CTE?**
   - *A:* An anchor (non-recursive base query) and a recursive member joined via `UNION` or `UNION ALL` referencing the CTE itself.
+- **Q: How do you prevent infinite loops in a recursive CTE over a cyclic graph?**
+  - *A:* Track visited node IDs in an `ARRAY` path and guard recursion with `NOT (next_node = ANY(path))` plus a maximum depth bound (`legs < k`).
+- **Q: In PostgreSQL 12+, are CTEs always materialized as optimization fences?**
+  - *A:* No — single-use non-recursive CTEs are inlined by default so predicates push down. Use `AS MATERIALIZED` explicitly if you want to compute the CTE once.
+- **Q: When should you use a View, Materialized View, or Temp Table instead of a CTE?**
+  - *A:* CTE = single query scope; View = reusable virtual SQL definition; Materialized View = stored snapshot requiring `REFRESH`; Temp Table = session-scoped table that can hold indexes and stats.
 
 ## 9. Key Terms & Concepts
 

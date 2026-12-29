@@ -162,13 +162,28 @@ Executed on **PostgreSQL 19.0** (`mastering_sql_01`) — schema load & `\copy` o
 ### General Topic Interview Questions
 
 - **Q: What is the logical execution order of a SQL query in PostgreSQL?**
-  - *A:* `FROM` → `JOIN` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `DISTINCT` → `ORDER BY` → `LIMIT`/`OFFSET`.
+  - *A:* `FROM` → `JOIN` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `DISTINCT` → `ORDER BY` → `LIMIT`/`OFFSET`. That is why `WHERE` cannot reference `SELECT` aliases or aggregates.
+- **Q: What is the difference between `WHERE` and `HAVING`?**
+  - *A:* `WHERE` filters individual rows before grouping; `HAVING` filters collapsed group rows after `GROUP BY`.
+
+    ```sql
+    SELECT neighbourhood, COUNT(*) FROM nyc_listings WHERE price > 0 GROUP BY neighbourhood HAVING COUNT(*) >= 200;
+    ```
+
 - **Q: What is the difference between `COUNT(*)` and `COUNT(column)`?**
   - *A:* `COUNT(*)` counts every row in the group including `NULL`s; `COUNT(column)` counts only rows where `column IS NOT NULL`.
 
     ```sql
     SELECT COUNT(*) AS all_rows, COUNT(last_review) AS reviewed_rows FROM nyc_listings;
     ```
+
+- **Q: How do you find duplicate rows in a table using `GROUP BY`?**
+  - *A:* Group by the candidate key columns and filter `HAVING COUNT(*) > 1`.
+
+    ```sql
+    SELECT host_id, listing_name, COUNT(*) FROM nyc_listings GROUP BY host_id, listing_name HAVING COUNT(*) > 1;
+    ```
+
 - **Q: When is `UNION ALL` preferred over `UNION`?**
   - *A:* Always prefer `UNION ALL` when duplicates do not need removal — it skips the sort/hash deduplication step and runs significantly faster.
 
