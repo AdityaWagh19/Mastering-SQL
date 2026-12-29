@@ -1,0 +1,11 @@
+{
+    "queries_total_ms":  1259.21,
+    "row_counts":  {
+                       "nyc_listings":  48895
+                   },
+    "schema_load_ms":  1152.54,
+    "errors":  0,
+    "module":  "01-Basics-and-Aggregations",
+    "database":  "mastering_sql_01",
+    "engine":  "PostgreSQL 19.0"
+}

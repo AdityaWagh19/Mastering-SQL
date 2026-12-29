@@ -119,11 +119,30 @@ flowchart LR
 
 ## 6. Experimental Results & Query Output Highlights
 
-> **Status:** Not yet executed. Load `data/raw/AB_NYC_2019.csv` and run `schema.sql` + `queries.sql` to populate exact row counts, timings, and sample result tables from `outputs/metrics.json` and `outputs/results.md`.
+Executed on **PostgreSQL 19.0** (`mastering_sql_01`) — schema load & `\copy` of **48,895 rows** completed in **1,152.54 ms**, all 15 queries completed in **1,259.21 ms** with **0 errors**. Full output logs live in [outputs/results.md](outputs/results.md) and [outputs/metrics.json](outputs/metrics.json).
+
+### Key Summary Metrics
+
+- **Catalog span (Q1.1):** 48,895 listings · 37,457 distinct hosts · 5 boroughs · 221 neighbourhoods · 3 room types (`2011-03-28` to `2019-07-08`)
+- **NULL audit (Q1.2):** `0` missing listing names · `21` missing host names · `10,052` missing `last_review` & `reviews_per_month` (20.6% unreviewed)
+- **Price distribution (Q1.3):** min `$0` · mean `$152.72` · median `$106` · p95 `$355` · max `$10,000`
+- **Anomaly audit (Q7.1):** `11` `$0`-price listings · `298` extreme listings (`≥ $1,000`) · `14` over-year min stays (`> 365`) · `12,688` unavailable-but-reviewed listings · `0` zero-review rows with a review date
+
+### Borough Pricing & Luxury Share (Q4.1 + Q6.1)
+
+| Borough | Listings | Avg Price | Median Price | Total Reviews | Luxury (`≥$250`) Share |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Manhattan | 21,661 | $196.88 | $150 | 454,569 | 20.27% |
+| Brooklyn | 20,104 | $124.38 | $90 | 486,574 | 7.58% |
+| Queens | 5,666 | $99.52 | $75 | 156,950 | 4.47% |
+| Bronx | 1,091 | $87.50 | $65 | 28,371 | 3.57% |
+| Staten Island | 373 | $114.81 | $75 | 11,541 | 5.36% |
 
 ### Why Did X Happen?
 
-*Placeholder — after execution, document why Manhattan's mean price diverges sharply from its median, why `ILIKE '%loft%'` triggers a sequential scan, and which `$0` listings represent data-entry errors.*
+- **Mean vs. median gap:** Manhattan's mean (`$196.88`) sits 31% above its median (`$150`) because 298 extreme luxury listings (`≥ $1,000`, peaking at `$10,000`) pull the arithmetic average upward.
+- **Unreviewed parity:** Exactly `10,052` listings have `NULL` in both `last_review` and `reviews_per_month`, confirming consistent upstream generation when `number_of_reviews = 0`.
+- **Top professional host:** `Sonder (NYC)` manages `327` listings averaging `$253.20`/night, accounting for nearly 10× the inventory of the next-largest host (`Melissa`, 34 listings).
 
 ## 7. Optimization Tips, Pitfalls & Production Notes
 
