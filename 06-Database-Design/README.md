@@ -103,11 +103,28 @@ erDiagram
 
 ## 6. Experimental Results & Query Output Highlights
 
-> **Status:** Not yet executed. Load both TMDB CSVs via `schema.sql` and run `queries.sql` to populate exact 3NF row counts, UNF-vs-3NF reconciliation totals, and top directors from `outputs/metrics.json` and `outputs/results.md`.
+Executed on **PostgreSQL 19.0** (`mastering_sql_06`) — progressive schema creation + JSONB staging `\copy` (`4,803` movies, `4,803` credits) completed in **5,200.46 ms**; full 3NF ETL unpacking, M:N junction population, rolled-back integrity test, and reconciliation audit completed in **26,837.49 ms** with **0 errors**. Full output logs live in [outputs/results.md](outputs/results.md) and [outputs/metrics.json](outputs/metrics.json).
+
+### Lossless UNF → 3NF Reconciliation (Q5.1)
+
+| Metric | `unf.raw_movies` | `nf3.movies` | Variance |
+| :--- | ---: | ---: | ---: |
+| Movie count | `4,803` | `4,803` | **0** |
+| Total budget (USD) | `$139,503,326,521` | `$139,503,326,521` | **$0** |
+| Total revenue (USD) | `$395,097,847,444` | `$395,097,847,444` | **$0** |
+
+### Top Directors in Normalized 3NF Schema (Q5.2, ≥5 Films)
+
+1. **Steven Spielberg** — `27` films · `$9,147,393,164` · avg vote `6.97`
+2. **Peter Jackson** — `9` films · `$6,498,642,820` · avg vote `7.33`
+3. **James Cameron** — `7` films · `$5,883,569,439` · avg vote `7.33`
+4. **Michael Bay** — `12` films · `$5,832,524,638` · avg vote `6.40`
+5. **Christopher Nolan** — `8` films · `$4,227,483,234` · avg vote `7.80` *(highest rating in top 15)*
 
 ### Why Did X Happen?
 
-*Placeholder — after execution, explain how `nf3.people` deduplicated actor-directors across cast/crew arrays and confirm exact zero-variance totals in Q5.1.*
+- **Exact zero-variance reconciliation:** `LATERAL jsonb_array_elements()` unpacked every nested JSON array into normalized 3NF tables while preserving exact movie counts, budgets, and box-office revenues to the penny.
+- **Transactional test safety:** Q4.1 inserted synthetic `movie_id = 9999999`, verified it inside the open transaction, and executed `ROLLBACK` — leaving `nf3.movies` at exactly `4,803` rows.
 
 ## 7. Optimization Tips, Pitfalls & Production Notes
 

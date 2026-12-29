@@ -1,0 +1,8 @@
+{
+    "queries_total_ms":  26837.49,
+    "schema_load_ms":  5200.46,
+    "errors":  0,
+    "module":  "06-Database-Design",
+    "database":  "mastering_sql_06",
+    "engine":  "PostgreSQL 19.0"
+}
