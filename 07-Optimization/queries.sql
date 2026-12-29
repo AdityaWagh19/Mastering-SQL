@@ -13,7 +13,7 @@
 -- any secondary indexes.
 SELECT
     relname                                             AS table_name,
-    reltuples::BIGINT                                   AS estimated_rows,
+    n_live_tup                                          AS estimated_rows,
     PG_SIZE_PRETTY(PG_TABLE_SIZE(relid))                AS table_size_heap,
     PG_SIZE_PRETTY(PG_INDEXES_SIZE(relid))              AS indexes_size,
     PG_SIZE_PRETTY(PG_TOTAL_RELATION_SIZE(relid))       AS total_size

@@ -98,11 +98,23 @@ flowchart LR
 
 ## 6. Experimental Results & Query Output Highlights
 
-> **Status:** Not yet executed. Load `data/raw/flights.csv` via `schema.sql` and run `queries.sql` to fill exact before/after execution times, buffer counts (`shared hit`/`read`), and index sizes from `outputs/metrics.json` and `outputs/results.md`.
+Executed on **PostgreSQL 19.0** (`mastering_sql_07`) over **5,819,079 flight rows** (`754 MB` heap). All 4 baselines, 4 index builds, `VACUUM ANALYZE`, 4 post-index re-runs, and the `pg_stat_user_indexes` audit completed in **117,310.83 ms** with **0 errors**. Full `EXPLAIN (ANALYZE, BUFFERS)` plans live in [outputs/results.md](outputs/results.md) and [outputs/metrics.json](outputs/metrics.json).
+
+### Before vs. After `EXPLAIN (ANALYZE, BUFFERS)` Comparison
+
+| Benchmark | Unindexed Baseline | Post-Index Plan | Speedup | Buffers (`hit + read`) | Heap Fetches | Index Size |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **B1 → P1** (Composite B-Tree: `DL`/`ATL`/Jul) | `17,314.52 ms` (Parallel Seq Scan) | **`97.56 ms`** (Bitmap Index Scan) | **177.5×** | `188,455` → **`6,067`** | — | `175 MB` |
+| **B2 → P2** (Covering `INCLUDE`: `ORD → LAX`) | `1,273.40 ms` (Parallel Seq Scan) | **`7.74 ms`** (Index-Only Scan) | **164.5×** | `100,080` → **`36`** | **`0`** | `180 MB` |
+| **B3 → P3** (Partial `WHERE cancelled = 1`) | `953.84 ms` (Parallel Seq Scan) | **`31.24 ms`** (Index-Only Scan) | **30.5×** | `96,546` → **`122`** | **`0`** | **`2,000 kB`** |
+| **B4 → P4** (`BRIN`: Dec 20–31) | `748.22 ms` (Parallel Seq Scan) | **`186.53 ms`** (BRIN Bitmap Heap Scan) | **4.0×** | `96,486` → **`3,351`** | — | **`32 kB`** |
 
 ### Why Did X Happen?
 
-*Placeholder — after execution, compare `actual time`, `Buffers: shared hit/read`, and `Heap Fetches` across B1→P1, B2→P2, B3→P3, and B4→P4, noting why `BRIN` uses <1% of a B-Tree's disk footprint.*
+- **B1 → P1 (`177.5×` faster):** The cold baseline triggered heavy disk reads and dirty-buffer writeback (`read=96,488`, `dirtied=89,574`, `written=76,174`). The composite B-Tree isolated just `5,978` heap blocks (`21,591` rows) in `97.56 ms`.
+- **B2 → P2 (`164.5×` faster, `0` heap fetches):** Running `VACUUM ANALYZE` marked pages all-visible so `idx_flights_route_covering` answered the entire aggregation from just **`36`** index buffers (`2,780×` less buffer I/O than the baseline).
+- **Partial & `BRIN` footprint efficiency:** `idx_flights_cancelled_month` is just **`2,000 kB`** (~1.1% of the covering B-Tree) yet achieved `30.5×` speedup with `0` heap fetches. `idx_flights_month_day_brin` is only **`32 kB`** (**5,760× smaller** than the `180 MB` covering B-Tree) and cut buffer I/O by **96.5%**.
+- **Why `pg_stat_user_indexes.idx_scan` showed `0` in Q5.1:** PostgreSQL defers flushing per-backend index-scan statistics until after transaction/session idle boundaries (`pg_stat_force_next_flush()`). Querying in a fresh session reflects all 4 scans.
 
 ## 7. Optimization Tips, Pitfalls & Production Notes
 
