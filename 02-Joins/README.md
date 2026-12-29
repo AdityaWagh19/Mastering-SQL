@@ -125,11 +125,21 @@ erDiagram
 
 ## 6. Experimental Results & Query Output Highlights
 
-> **Status:** Not yet executed. Download the Olist CSVs into `data/raw/`, load via `schema.sql`, and run `queries.sql` to fill exact row counts, variance totals, and timings from `outputs/metrics.json` and `outputs/results.md`.
+Executed on **PostgreSQL 19.0** (`mastering_sql_02`) — schema load & `\copy` of all **9 Olist tables (~1.55M total rows including geolocation)** completed in **42,447.21 ms**, all 13 queries completed in **18,736.53 ms** with **0 errors**. Full output logs live in [outputs/results.md](outputs/results.md) and [outputs/metrics.json](outputs/metrics.json).
+
+### Key Summary Metrics
+
+- **Exact table counts (Q1.1):** `orders` 99,441 · `customers` 99,441 · `order_items` 112,650 · `order_payments` 103,886 · `order_reviews` 99,224 · `products` 32,951 · `sellers` 3,095 · `geolocation` 1,000,163 · `product_category_translation` 71
+- **Top delivered GMV category (Q2.1):** `health_beauty` (`R$ 1,233,131.72` item revenue, `8,647` delivered orders) followed by `watches_gifts` (`R$ 1,166,176.98`) and `bed_bath_table` (`R$ 1,023,434.76`)
+- **Fastest high-volume corridor (Q2.2):** `SP → SP` (`30,829` orders, `7.93` avg delivery days) vs. `BA → SP` (`19.73` days)
+- **Anti-join findings (Q3.1–Q3.3):** `646` delivered orders unreviewed · `1` order with zero payment rows (`bfbd0f9bdef84302105ad712db648a6c`) · `610` products with `NULL` category + `2` untranslated Portuguese categories (`pc_gamer`, `portateis_cozinha_e_preparadores_de_alimentos`)
+- **Coverage & audit (Q4.1, Q5.1, Q8.1):** `0` inactive sellers · `4` buyer-only states (`AL`, `TO`, `AP`, `RR`) · `1,603` order items with `NULL` category · `547` orders with multiple reviews
 
 ### Why Did X Happen?
 
-*Placeholder — after execution, explain why `FULL OUTER JOIN` surfaces states with zero sellers, why `customer_unique_id` differs from `customer_id`, and how Q7.1 prevents payment double-counting.*
+- **Top variance orders in Q7.1 are all `unavailable`/`canceled`:** Pre-aggregating `order_items` and `order_payments` separately prevented fan-out distortion and surfaced legitimate cases where payment was captured before stock became unavailable (`expected_total = 0.00`).
+- **0.0-day repeat orders in Q6.2:** Several `customer_unique_id` pairs share timestamps 1–2 seconds apart, reflecting split multi-seller checkouts generated as separate orders.
+- **4 states with zero sellers (`FULL OUTER JOIN`):** `AL`, `TO`, `AP`, and `RR` generate customer demand without local sellers, highlighting regional fulfillment dependence on `SP`/`PR`/`MG`.
 
 ## 7. Optimization Tips, Pitfalls & Production Notes
 

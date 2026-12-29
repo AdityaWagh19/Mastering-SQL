@@ -1,0 +1,8 @@
+{
+    "queries_total_ms":  18736.53,
+    "schema_load_ms":  42447.21,
+    "errors":  0,
+    "module":  "02-Joins",
+    "database":  "mastering_sql_02",
+    "engine":  "PostgreSQL 19.0"
+}
