@@ -106,11 +106,30 @@ flowchart LR
 
 ## 6. Experimental Results & Query Output Highlights
 
-> **Status:** Not yet executed. Download `fifa21 raw data v2.csv` into `data/raw/`, load via `schema.sql`, and run `queries.sql` to populate exact duplicate counts, NULL rates, and top cleaned player records from `outputs/metrics.json` and `outputs/results.md`.
+Executed on **PostgreSQL 19.0** (`mastering_sql_05`) — staging `\copy` of **18,979 raw rows** completed in **346.41 ms**, the full profiling, transformation, deduplication, `INSERT`, and audit pipeline completed in **1,681.27 ms** with **0 errors**. Full output logs live in [outputs/results.md](outputs/results.md) and [outputs/metrics.json](outputs/metrics.json).
+
+### Before vs. After Remediation Summary
+
+| Check | Raw Staging (`fifa21_raw`) | Cleaned (`players_clean`) |
+| :--- | ---: | ---: |
+| Total rows / distinct IDs | 18,979 / 18,979 (0 dups) | **18,979** |
+| Mixed height / weight (`ft'in"` / `lbs`) | 40 players | **0** (`155–206 cm`, `50–110 kg`) |
+| Embedded newlines in `club` | 18,742 rows | **0** |
+| Star glyphs (`★`) in ratings | 18,979 rows | **0** (typed `SMALLINT` 1–5) |
+| Currency strings (`M` / `K`) | 9,300 `M` · 9,431 `K` | **0** (typed EUR `BIGINT`/`INTEGER`) |
+| Missing `height_cm`, `weight_kg`, `joined_date`, `market_value_eur` | — | **0 / 0 / 0 / 0** |
+| Unknown contract types / `potential < overall` | — | **0 / 0** |
+
+### Top Cleaned Market Valuations (Q4.3)
+
+1. **K. Mbappé** (Paris Saint-Germain, `ST`, OVA `90`): `€185,500,000` · wage `€160,000`
+2. **Neymar Jr** (Paris Saint-Germain, `LW`, OVA `91`): `€132,000,000` · wage `€270,000`
+3. **K. De Bruyne** (Manchester City, `CAM`, OVA `91`): `€129,000,000` · wage `€370,000`
 
 ### Why Did X Happen?
 
-*Placeholder — after execution, document how many duplicate IDs `ROW_NUMBER()` removed, why certain `loan_date_end` rows remained `NULL` (permanent contracts), and any edge-case rows caught by `CHECK` constraints.*
+- **Exact 77-column alignment:** Inspecting `fifa21 raw data v2.csv` confirmed `Club` and `Contract` are separate columns (unlike older scrapes combining them); updating `schema.sql` to `club` + `contract` loaded all 18,979 rows in 346 ms without a single parse error.
+- **Zero post-clean anomalies:** Regex-guarded `CASE` conversions normalized 100% of mixed imperial/metric units (`40` players in `ft'in"` / `lbs`) and `18,742` newline-polluted club strings into strict `CHECK`-validated domains.
 
 ## 7. Optimization Tips, Pitfalls & Production Notes
 

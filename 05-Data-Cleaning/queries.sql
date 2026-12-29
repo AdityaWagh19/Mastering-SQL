@@ -27,7 +27,7 @@ SELECT
     COUNT(*) FILTER (WHERE market_value LIKE '%M%')             AS value_in_millions,
     COUNT(*) FILTER (WHERE market_value LIKE '%K%')             AS value_in_thousands,
     COUNT(*) FILTER (WHERE weak_foot_stars LIKE '%★%')          AS weak_foot_with_star_glyph,
-    COUNT(*) FILTER (WHERE team_and_contract ~ E'[\r\n]')       AS club_with_newlines,
+    COUNT(*) FILTER (WHERE club ~ E'[\r\n]')                  AS club_with_newlines,
     COUNT(*) FILTER (WHERE NULLIF(TRIM(loan_date_end), '') IS NULL) AS blank_loan_dates
 FROM fifa21_raw;
 
@@ -120,12 +120,12 @@ LIMIT 25;
 SELECT
     id,
     player_name,
-    REGEXP_REPLACE(TRIM(team_and_contract), E'[\r\n]+', ' | ', 'g') AS normalized_raw,
-    NULLIF(TRIM(SPLIT_PART(REGEXP_REPLACE(TRIM(team_and_contract), E'[\r\n]+', E'\n', 'g'), E'\n', 1)), '') AS club_name_preview,
+    REGEXP_REPLACE(TRIM(club), E'[\r\n]+', ' ', 'g') AS club_name_preview,
+    contract AS raw_contract,
     CASE
-        WHEN team_and_contract ILIKE '%On Loan%' THEN 'loan'
-        WHEN team_and_contract ILIKE '%Free%'    THEN 'free_agent'
-        WHEN team_and_contract ~ '[0-9]{4}\s*~\s*[0-9]{4}' THEN 'permanent'
+        WHEN contract ILIKE '%On Loan%' THEN 'loan'
+        WHEN contract ILIKE '%Free%'    THEN 'free_agent'
+        WHEN contract ~ '[0-9]{4}\s*~\s*[0-9]{4}' THEN 'permanent'
         ELSE 'unknown'
     END AS contract_type_preview,
     joined AS raw_joined,
@@ -168,25 +168,17 @@ cleaned AS (
         NULLIF(REGEXP_REPLACE(TRIM(ova), '[^0-9]', '', 'g'), '')::SMALLINT  AS overall_rating,
         NULLIF(REGEXP_REPLACE(TRIM(pot), '[^0-9]', '', 'g'), '')::SMALLINT  AS potential_rating,
         COALESCE(
-            NULLIF(
-                TRIM(
-                    REGEXP_REPLACE(
-                        SPLIT_PART(REGEXP_REPLACE(TRIM(team_and_contract), E'[\r\n]+', E'\n', 'g'), E'\n', 1),
-                        '\s+', ' ', 'g'
-                    )
-                ),
-                ''
-            ),
+            NULLIF(TRIM(REGEXP_REPLACE(club, E'[\r\n\t ]+', ' ', 'g')), ''),
             'No Club'
         )                                                                   AS club_name,
         CASE
-            WHEN team_and_contract ILIKE '%On Loan%' THEN 'loan'
-            WHEN team_and_contract ILIKE '%Free%'    THEN 'free_agent'
-            WHEN team_and_contract ~ '[0-9]{4}\s*~\s*[0-9]{4}' THEN 'permanent'
+            WHEN contract ILIKE '%On Loan%' THEN 'loan'
+            WHEN contract ILIKE '%Free%'    THEN 'free_agent'
+            WHEN contract ~ '[0-9]{4}\s*~\s*[0-9]{4}' THEN 'permanent'
             ELSE 'unknown'
         END                                                                 AS contract_type,
-        (SUBSTRING(team_and_contract FROM '([0-9]{4})\s*~'))::SMALLINT      AS contract_start_year,
-        (SUBSTRING(team_and_contract FROM '~\s*([0-9]{4})'))::SMALLINT      AS contract_end_year,
+        (SUBSTRING(contract FROM '([0-9]{4})\s*~'))::SMALLINT               AS contract_start_year,
+        (SUBSTRING(contract FROM '~\s*([0-9]{4})'))::SMALLINT               AS contract_end_year,
         COALESCE(NULLIF(TRIM(best_position), ''), 'UNK')                    AS best_position,
         NULLIF(REGEXP_REPLACE(TRIM(positions), '\s+', ' ', 'g'), '')        AS positions_raw,
         CASE

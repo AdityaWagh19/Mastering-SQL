@@ -1,0 +1,8 @@
+{
+    "queries_total_ms":  1681.27,
+    "schema_load_ms":  346.41,
+    "errors":  0,
+    "module":  "05-Data-Cleaning",
+    "database":  "mastering_sql_05",
+    "engine":  "PostgreSQL 19.0"
+}
