@@ -1,4 +1,10 @@
+<p align="center"><img src="./readme.jpg" alt="Mastering SQL" width="100%" /></p>
+
 # Mastering-SQL
+
+I built this repository to go deep on core SQL and PostgreSQL engineering concepts by working through end-to-end, real-world projects — from foundational aggregations and relational joins to recursive CTEs, window telemetry, messy data remediation, 3NF schema design, and query-plan optimization on millions of rows. Every module is self-contained in pure `.sql` with reproducible datasets, documented theory, and verified execution benchmarks.
+
+IT'S A GREAT LOCK-IN SEASON.
 
 ## Repository Structure
 
