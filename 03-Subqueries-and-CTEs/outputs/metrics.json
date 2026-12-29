@@ -1,0 +1,8 @@
+{
+    "queries_total_ms":  7536.65,
+    "schema_load_ms":  1456.2,
+    "errors":  0,
+    "module":  "03-Subqueries-and-CTEs",
+    "database":  "mastering_sql_03",
+    "engine":  "PostgreSQL 19.0"
+}

@@ -114,11 +114,33 @@ flowchart LR
 
 ## 6. Experimental Results & Query Output Highlights
 
-> **Status:** Not yet executed. Load `data/raw/*.csv` via `schema.sql` and run `queries.sql` to fill exact hub counts, `BOM → JFK` paths, and `EXPLAIN (ANALYZE, BUFFERS)` metrics from `outputs/metrics.json` and `outputs/results.md`.
+Executed on **PostgreSQL 19.0** (`mastering_sql_03`) — schema load & `\copy` across 4 tables completed in **1,456.2 ms**, all 12 queries (including recursive multi-leg pathfinding and `EXPLAIN`) completed in **7,536.65 ms** with **0 errors**. Full output logs live in [outputs/results.md](outputs/results.md) and [outputs/metrics.json](outputs/metrics.json).
+
+### Key Summary Metrics
+
+- **Entity counts (Q1.1):** `7,698` airports · `6,162` airlines · `246` airplanes · `67,663` routes (`220` NULL source IDs, `221` NULL destination IDs)
+- **Active airlines (Q1.2):** `1,255` active (`Y`), `4,906` inactive (`N`), plus `1` lowercase `'n'` data-quality quirk
+- **Top global hubs (Q2.1):** `ATL` (`915` outbound routes), `ORD` (`558`), `PEK` (`535`), `LHR` (`527`), `CDG` (`524`)
+- **Highest-altitude airport (Q2.2):** Daocheng Yading (`DCY`, China) at `14,472 ft`
+- **Multi-leg `BOM → JFK` (Q6.2):** 22 distinct 2-leg itineraries found (e.g., `BOM -> DXB -> JFK`, `BOM -> LHR -> JFK`, `BOM -> FRA -> JFK`, `BOM -> DEL -> JFK`)
+- **Orphan & loop audit (Q7.2):** `1` self-loop route · `483` orphan source IDs · `488` orphan destination IDs
+
+### `EXPLAIN (ANALYZE, BUFFERS)` — `NOT EXISTS` Anti-Join (Q7.1)
+
+```text
+Hash Right Anti Join  (actual time=56.513..59.173 rows=5615.00 loops=1)
+  Hash Cond: (r.airline_id = al.airline_id)
+  Buffers: shared hit=728
+  -> Seq Scan on routes r  (actual time=0.049..13.692 rows=67663.00 loops=1)
+  -> Hash -> Seq Scan on airlines al  (actual time=0.018..1.920 rows=6162.00 loops=1)
+Planning Time: 0.275 ms | Execution Time: 59.948 ms
+```
 
 ### Why Did X Happen?
 
-*Placeholder — after execution, explain why `direct_edges` deduplication drastically cuts recursive working-table size, and whether PostgreSQL converts Q7.1's `NOT EXISTS` into a `Hash Anti Join`.*
+- **Correlated `NOT EXISTS` ran in 59.9 ms:** PostgreSQL automatically transformed the correlated `NOT EXISTS` subquery into a single-pass **`Hash Right Anti Join`** (building a 390 KB hash table on `airlines` and probing it once with `routes`), avoiding `O(n × m)` nested loops.
+- **Deduplicating `direct_edges`:** Removing duplicate carrier edges before recursion kept the 2-leg `LHR` reachability and 3-leg `BOM → JFK` path searches fast (~7.5 s total for the entire script).
+- **Orphan IDs confirmed:** `483`/`488` routes point to airport IDs absent from `airports.csv`, validating the decision to load `routes` without strict FKs before auditing.
 
 ## 7. Optimization Tips, Pitfalls & Production Notes
 
